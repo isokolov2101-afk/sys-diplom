@@ -32,8 +32,8 @@
 
 ## 3.  Сетевая схема
 
-Сетевая схема созданной архитектуры в формате draw.io
-![Network scheme](/home/user1/diplom/diplom/screenshots/Network scheme.png)
+Сетевая схема созданной архитектуры:
+![Network scheme](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/Network%20scheme.png)
 
 ---
 
