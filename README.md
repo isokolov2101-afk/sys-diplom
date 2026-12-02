@@ -62,24 +62,24 @@
 ## 5. Результаты проверки и скриншоты
 
 1. **Создание инфраструктуры через terraform (`terraform apply`):**
-   ![terraform apply](diplom/diplom/screenshots/terraform apply.png)
+   ![terraform apply](dhttps://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/terraform%20apply.png)
 
 2. **Проверка работы сайта через балансировщик (`curl -v http://51.250.73.227:80`):**
-   ![Проверка ALB](diplom/diplom/screenshots/curl alb.png)
+   ![curl ALB](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/curl%20alb.png)
 
 3. **Успешное выполнение Ansible Playbook (`failed=0`):**
-   ![Ansible Playbook](diplom/diplom/screenshots/ansible-playbook.png)
+   ![Ansible Playbook](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/ansible-playbook.png)
 
 4. **Мониторинг инфраструктуры в Zabbix (дашборд USE с порогами):**
-   ![Zabbix hosts availability](/home/user1/diplom/diplom/screenshots/Zabbix hosts availability.png)
-   ![Zabbix USE CPU](/home/user1/diplom/diplom/screenshots/Zabbix USE CPU.png)
-   ![Zabbix USE RAM](/home/user1/diplom/diplom/screenshots/Zabbix USE RAM.png)
-   ![Zabbix USE Disks](/home/user1/diplom/diplom/screenshots/Zabbix USE Disks.png)
-   ![Zabbix USE Network](/home/user1/diplom/diplom/screenshots/Zabbix USE Network.png)
-   ![Zabbix USE web](/home/user1/diplom/diplom/screenshots/Zabbix USE web.png)
+   ![Zabbix hosts availability](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/Zabbix%20hosts%20availability.png)
+   ![Zabbix USE CPU](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/Zabbix%20USE%20CPU.png)
+   ![Zabbix USE RAM](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/Zabbix%20USE%20RAM.png)
+   ![Zabbix USE Disks](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/Zabbix%20USE%20Disks.png)
+   ![Zabbix USE Network](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/Zabbix%20USE%20Network.png)
+   ![Zabbix USE web](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/Zabbix%20USE%20web.png)
 
 5. **Логи веб-серверов в Kibana Discover:**
-   ![Kibana Discover](/home/user1/diplom/diplom/screenshots/Kibana Discover.png)
+   ![Kibana Discover](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/Kibana%20Discover.png)
 
 6. **Расписание резервного копирования дисков в Yandex Cloud:**
-   ![Snapshot](/home/user1/diplom/diplom/screenshots/YC snapshoots.png)
+   ![Snapshot](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/YC%20snapshoots.png)
