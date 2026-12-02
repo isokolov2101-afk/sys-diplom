@@ -39,6 +39,8 @@
 
 ## 4. Структура репозитория
 
+```text
+.
 ├── alb.tf              # Application Load Balancer, Target Group, Backend Group, HTTP Router
 ├── cloud-init.yml      # Инициализация пользователей и SSH-ключей при создании ВМ
 ├── compute.tf          # Виртуальные машины (bastion, web-1, web-2, zabbix, elastic, kibana)
@@ -53,7 +55,7 @@
     ├── site.yml        # Основной playbook (Zabbix Agent, Nginx, Filebeat, ELK, Zabbix Server)
     └── files/
         └── filebeat.yml # Конфигурация сбора логов Nginx для отправки в Elasticsearch
-
+```
 
 ---
 
