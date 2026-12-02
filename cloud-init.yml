@@ -6,3 +6,4 @@ users:
     sudo: ["ALL=(ALL) NOPASSWD:ALL"]
     ssh_authorized_keys:
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJNhSjobfqg7X5VpGgnHnXfuKUmBKShB8jbesCHJlzJ6
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMbFg6n32IR9GCULbopcWAYys+uxh6q21XBbtXSzBOqS user1@vm-67a70c

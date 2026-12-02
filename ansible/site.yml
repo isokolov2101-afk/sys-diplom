@@ -1,0 +1,173 @@
+---
+- name: Base setup and Zabbix Agent
+  hosts: all
+  become: true
+  tasks:
+    - name: Update apt cache and install base packages
+      apt:
+        update_cache: yes
+        name:
+          - docker.io
+          - docker-compose
+          - zabbix-agent
+          - curl
+        state: present
+
+    - name: Ensure Docker is running
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Configure Zabbix Agent
+      lineinfile:
+        path: /etc/zabbix/zabbix_agentd.conf
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+      loop:
+        - { regexp: '^Server=', line: 'Server=zabbix.ru-central1.internal' }
+        - { regexp: '^ServerActive=', line: 'ServerActive=zabbix.ru-central1.internal' }
+        - { regexp: '^Hostname=', line: 'Hostname={{ ansible_fqdn }}' }
+      notify: Restart Zabbix Agent
+
+  handlers:
+    - name: Restart Zabbix Agent
+      systemd:
+        name: zabbix-agent
+        state: restarted
+        enabled: yes
+
+- name: Deploy Elasticsearch
+  hosts: elasticsearch
+  become: true
+  tasks:
+    - name: Set vm.max_map_count for Elasticsearch
+      sysctl:
+        name: vm.max_map_count
+        value: '262144'
+        state: present
+        reload: yes
+
+    - name: Run Elasticsearch container
+      shell: |
+        docker inspect elasticsearch >/dev/null 2>&1 ||         docker run -d --name elasticsearch --restart always         -p 9200:9200 -p 9300:9300         -e "discovery.type=single-node"         -e "xpack.security.enabled=false"         -e "ES_JAVA_OPTS=-Xms1g -Xmx1g"         docker.elastic.co/elasticsearch/elasticsearch:7.17.15
+
+- name: Deploy Kibana
+  hosts: kibana
+  become: true
+  tasks:
+    - name: Run Kibana container
+      shell: |
+        docker inspect kibana >/dev/null 2>&1 ||         docker run -d --name kibana --restart always         -p 5601:5601         -e "ELASTICSEARCH_HOSTS=http://elastic.ru-central1.internal:9200"         docker.elastic.co/kibana/kibana:7.17.15
+
+- name: Deploy Webservers and Filebeat
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Install Nginx
+      apt:
+        name: nginx
+        state: present
+
+    - name: Create custom index.html with hostname
+      copy:
+        dest: /var/www/html/index.html
+        content: |
+          <h1>Diploma Project - Yandex Cloud</h1>
+          <p>Served by host: <b>{{ ansible_fqdn }}</b></p>
+
+    - name: Enable Nginx stub_status for Zabbix
+      copy:
+        dest: /etc/nginx/conf.d/status.conf
+        content: |
+          server {
+              listen 127.0.0.1:80;
+              location /basic_status {
+                  stub_status;
+                  allow 127.0.0.1;
+                  deny all;
+              }
+          }
+      notify: Reload Nginx
+
+    - name: Create Filebeat config directory
+      file:
+        path: /etc/filebeat
+        state: directory
+
+    - name: Copy filebeat.yml
+      copy:
+        src: files/filebeat.yml
+        dest: /etc/filebeat/filebeat.yml
+        mode: '0644'
+
+    - name: Run Filebeat container
+      shell: |
+        docker inspect filebeat >/dev/null 2>&1 ||         docker run -d --name filebeat --restart always --user root         -v /etc/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro         -v /var/log/nginx:/var/log/nginx:ro         docker.elastic.co/beats/filebeat:7.17.15         filebeat -e -strict.perms=false
+
+  handlers:
+    - name: Reload Nginx
+      systemd:
+        name: nginx
+        state: reloaded
+
+- name: Deploy Zabbix Server
+  hosts: zabbix_server
+  become: true
+  tasks:
+    - name: Create Zabbix directory
+      file:
+        path: /opt/zabbix
+        state: directory
+
+    - name: Create docker-compose.yml for Zabbix
+      copy:
+        dest: /opt/zabbix/docker-compose.yml
+        content: |
+          version: '3.5'
+          services:
+            postgres:
+              image: postgres:15-alpine
+              restart: always
+              environment:
+                POSTGRES_USER: zabbix
+                POSTGRES_PASSWORD: zabbix_password
+                POSTGRES_DB: zabbix
+              volumes:
+                - zabbix_pg_data:/var/lib/postgresql/data
+
+            zabbix-server:
+              image: zabbix/zabbix-server-pgsql:alpine-6.4-latest
+              restart: always
+              ports:
+                - "10051:10051"
+              environment:
+                DB_SERVER_HOST: postgres
+                POSTGRES_USER: zabbix
+                POSTGRES_PASSWORD: zabbix_password
+                POSTGRES_DB: zabbix
+              depends_on:
+                - postgres
+
+            zabbix-web:
+              image: zabbix/zabbix-web-nginx-pgsql:alpine-6.4-latest
+              restart: always
+              ports:
+                - "80:8080"
+              environment:
+                ZBX_SERVER_HOST: zabbix-server
+                DB_SERVER_HOST: postgres
+                POSTGRES_USER: zabbix
+                POSTGRES_PASSWORD: zabbix_password
+                POSTGRES_DB: zabbix
+                PHP_TZ: Europe/Moscow
+              depends_on:
+                - zabbix-server
+
+          volumes:
+            zabbix_pg_data:
+
+    - name: Start Zabbix stack
+      command: docker-compose up -d
+      args:
+        chdir: /opt/zabbix

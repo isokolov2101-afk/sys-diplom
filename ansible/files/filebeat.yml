@@ -1,0 +1,16 @@
+filebeat.inputs:
+- type: log
+  enabled: true
+  paths:
+    - /var/log/nginx/access.log
+    - /var/log/nginx/error.log
+  fields:
+    service: nginx
+
+output.elasticsearch:
+  hosts: ["http://elastic.ru-central1.internal:9200"]
+
+setup.ilm.enabled: false
+setup.template.name: "nginx-logs"
+setup.template.pattern: "nginx-logs-*"
+output.elasticsearch.index: "nginx-logs-%{+yyyy.MM.dd}"

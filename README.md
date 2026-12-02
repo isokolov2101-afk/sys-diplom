@@ -1,49 +1,83 @@
-# Домашнее задание к занятию «Отказоустойчивость в облаке». Cоколов Илья.
+# Дипломный проект по профессии «Системный администратор»
 
-## Задание 1 
+Автоматизированное развертывание отказоустойчивой веб-инфраструктуры с системами мониторинга (Zabbix) и централизованного сбора логов (ELK Stack) в Yandex Cloud с использованием **Terraform** и **Ansible**.
 
-Возьмите за основу [решение к заданию 1 из занятия «Подъём инфраструктуры в Яндекс Облаке»](https://github.com/netology-code/sdvps-homeworks/blob/main/7-03.md#задание-1).
+---
 
-1. Теперь вместо одной виртуальной машины сделайте terraform playbook, который:
+## 1. Доступ к развернутым сервисам
 
-- создаст 2 идентичные виртуальные машины. Используйте аргумент [count](https://www.terraform.io/docs/language/meta-arguments/count.html) для создания таких ресурсов;
-- создаст [таргет-группу](https://registry.terraform.io/providers/yandex-cloud/yandex/latest/docs/resources/lb_target_group). Поместите в неё созданные на шаге 1 виртуальные машины;
-- создаст [сетевой балансировщик нагрузки](https://registry.terraform.io/providers/yandex-cloud/yandex/latest/docs/resources/lb_network_load_balancer), который слушает на порту 80, отправляет трафик на порт 80 виртуальных машин и http healthcheck на порт 80 виртуальных машин.
+* **Веб-приложение (Application Load Balancer):** http://51.250.73.227
+* **Система мониторинга Zabbix:** http://89.169.149.208
+  * **Логин:** `Admin`
+  * **Пароль:** `zabbix`
+* **Система визуализации логов Kibana:** http://153.51.185.53:5601
+  * **Индекс логов:** `nginx-logs-*` 
+* **Bastion-хост (SSH):** `51.250.78.169`
 
-Рекомендуем изучить [документацию сетевого балансировщика нагрузки](https://cloud.yandex.ru/docs/network-load-balancer/quickstart) для того, чтобы было понятно, что вы сделали.
+---
 
-2. Установите на созданные виртуальные машины пакет Nginx любым удобным способом и запустите Nginx веб-сервер на порту 80.
+## 2. Архитектура инфраструктуры
 
-3. Перейдите в веб-консоль Yandex Cloud и убедитесь, что: 
+Инфраструктура развернута в облаке **Yandex Cloud** в двух зонах доступности (`ru-central1-a` и `ru-central1-d`) для обеспечения отказоустойчивости:
 
-- созданный балансировщик находится в статусе Active,
-- обе виртуальные машины в целевой группе находятся в состоянии healthy.
+* **Сеть (VPC):** 2 публичные подсети (`10.10.1.0/24`, `10.20.1.0/24`) и 2 приватные подсети (`10.10.2.0/24`, `10.20.2.0/24`), объединенные таблицей маршрутизации через **NAT-шлюз** для безопасного выхода приватных узлов в интернет за обновлениями.
+* **Балансировка нагрузки:** **Application Load Balancer (ALB)** распределяет входящий HTTP-трафик (порт `80`) между двумя веб-серверами в разных зонах доступности.
+* **Веб-серверы (`web-1`, `web-2`):** размещены в приватных подсетях без публичных IP-адресов; обслуживают статический сайт на **Nginx** с отображением FQDN текущего сервера и отправляют логи через **Filebeat** (Docker).
+* **Безопасность и доступ:** вход по SSH на внутренние узлы организован через **Bastion-хост** с пробросом SSH-агента (`ssh -A`). Для каждого типа ресурсов настроены изолированные **Security Groups**.
+* **Мониторинг (`zabbix`):** сервер **Zabbix** (PostgreSQL + Server + Web UI в Docker) и **Zabbix Agent** на всех узлах. Настроен дашборд по методологии **USE (Utilization, Saturation, Errors)**. 
+* **Сбор и анализ логов (`elastic`, `kibana`):** **Elasticsearch** (в приватной подсети) принимает логи `access.log` и `error.log` от Filebeat; **Kibana** предоставляет веб-интерфейс для поиска и анализа.
+* **Резервное копирование:** настроено ежедневное автоматическое создание снимков (snapshots) загрузочных дисков всех ВМ со сроком хранения **7 дней** (`168h`).
 
-4. Сделайте запрос на 80 порт на внешний IP-адрес балансировщика и убедитесь, что вы получаете ответ в виде дефолтной страницы Nginx.
+---
 
-*В качестве результата пришлите:*
+## 3.  Сетевая схема
 
-*1. Terraform Playbook.*
+Сетевая схема созданной архитектуры в формате draw.io
+[Network scheme](network scheme/diploma-scheme.drawio)
 
-*2. Скриншот статуса балансировщика и целевой группы.*
+---
 
-*3. Скриншот страницы, которая открылась при запросе IP-адреса балансировщика.*
+## 4. Структура репозитория
 
-## Решение 1 
+├── alb.tf              # Application Load Balancer, Target Group, Backend Group, HTTP Router
+├── cloud-init.yml      # Инициализация пользователей и SSH-ключей при создании ВМ
+├── compute.tf          # Виртуальные машины (bastion, web-1, web-2, zabbix, elastic, kibana)
+├── network.tf          # VPC, подсети в двух зонах доступности, NAT-шлюз и маршрутизация
+├── providers.tf        # Конфигурация провайдера Yandex Cloud
+├── security_groups.tf  # Группы безопасности (правила фильтрации трафика)
+├── snapshots.tf        # Расписание ежедневного резервного копирования дисков
+├── variables.tf        # Входные переменные проекта
+├── README.md           # Документация проекта
+└── ansible/            # Конфигурация и автоматизация настройки серверов
+    ├── inventory.ini   # Инвентарь с использованием внутренних FQDN (.ru-central1.internal)
+    ├── site.yml        # Основной playbook (Zabbix Agent, Nginx, Filebeat, ELK, Zabbix Server)
+    └── files/
+        └── filebeat.yml # Конфигурация сбора логов Nginx для отправки в Elasticsearch
 
-*1. Terraform Playbook.*
 
-[cloud-init.yml](https://github.com/isokolov2101-afk/Redundancy-in-a-cloud/blob/main/cloud-init.yml)
-[providers.tf](https://github.com/isokolov2101-afk/Redundancy-in-a-cloud/blob/main/providers.tf)
-[variables.tf](https://github.com/isokolov2101-afk/Redundancy-in-a-cloud/blob/main/variables.tf)
-[vms.tf](https://github.com/isokolov2101-afk/Redundancy-in-a-cloud/blob/main/vms.tf)
-[network.tf](https://github.com/isokolov2101-afk/Redundancy-in-a-cloud/blob/main/network.tf)
-[lb.tf](https://github.com/isokolov2101-afk/Redundancy-in-a-cloud/blob/main/lb.tf)
+---
 
-*2. Скриншот статуса балансировщика и целевой группы.*
+## 5. Результаты проверки и скриншоты
 
-![Скриншот статуса балансировщика и целевой группы](https://github.com/isokolov2101-afk/Redundancy-in-a-cloud/blob/main/screenshots/Balacer1%20and%20Group1%20status.png)
+1. **Создание инфраструктуры через terraform (`terraform apply`):**
+   ![terraform apply](diplom/diplom/screenshots/terraform apply.png)
 
-*3. Скриншот страницы, которая открылась при запросе IP-адреса балансировщика.*
+2. **Проверка работы сайта через балансировщик (`curl -v http://51.250.73.227:80`):**
+   ![Проверка ALB](diplom/diplom/screenshots/curl alb.png)
 
-![Скриншот curl запроса на IP-адрес балансировщика](https://github.com/isokolov2101-afk/Redundancy-in-a-cloud/blob/main/screenshots/Nginx%20Welcome%20page.png)
+3. **Успешное выполнение Ansible Playbook (`failed=0`):**
+   ![Ansible Playbook](diplom/diplom/screenshots/ansible-playbook.png)
+
+4. **Мониторинг инфраструктуры в Zabbix (дашборд USE с порогами):**
+   ![Zabbix hosts availability](/home/user1/diplom/diplom/screenshots/Zabbix hosts availability.png)
+   ![Zabbix USE CPU](/home/user1/diplom/diplom/screenshots/Zabbix USE CPU.png)
+   ![Zabbix USE RAM](/home/user1/diplom/diplom/screenshots/Zabbix USE RAM.png)
+   ![Zabbix USE Disks](/home/user1/diplom/diplom/screenshots/Zabbix USE Disks.png)
+   ![Zabbix USE Network](/home/user1/diplom/diplom/screenshots/Zabbix USE Network.png)
+   ![Zabbix USE web](/home/user1/diplom/diplom/screenshots/Zabbix USE web.png)
+
+5. **Логи веб-серверов в Kibana Discover:**
+   ![Kibana Discover](/home/user1/diplom/diplom/screenshots/Kibana Discover.png)
+
+6. **Расписание резервного копирования дисков в Yandex Cloud:**
+   ![Snapshot](/home/user1/diplom/diplom/screenshots/YC snapshoots.png)
