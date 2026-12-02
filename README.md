@@ -33,7 +33,7 @@
 ## 3.  Сетевая схема
 
 Сетевая схема созданной архитектуры в формате draw.io
-[Network scheme](network scheme/diploma-scheme.drawio)
+![Network scheme](/home/user1/diplom/diplom/screenshots/Network scheme.png)
 
 ---
 
