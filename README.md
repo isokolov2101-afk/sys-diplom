@@ -62,7 +62,7 @@
 ## 5. Результаты проверки и скриншоты
 
 1. **Создание инфраструктуры через terraform (`terraform apply`):**
-   ![terraform apply](dhttps://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/terraform%20apply.png)
+   ![terraform apply](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/terraform%20apply.png)
 
 2. **Проверка работы сайта через балансировщик (`curl -v http://51.250.73.227:80`):**
    ![curl ALB](https://github.com/isokolov2101-afk/sys-diplom/blob/main/screenshots/curl%20alb.png)
